@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# My Bookshelf · رف كتبي
 
-## Getting Started
+A mobile-first marketplace for used books in Egypt. Sellers list books, buyers
+search with typo-tolerant Arabic and English matching, request a book, and rate
+the seller after the exchange.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) on Cloudflare Workers via OpenNext, and
+Supabase for Postgres, auth and photo storage.
+
+## Phase 1 features
+
+- Sign in with an email link or Google (Supabase Auth)
+- List a book: title matching against the shared catalogue, condition, price in
+  EGP, governorate, notes, up to 5 photos (resized in the browser)
+- Search with fuzzy matching (`pg_trgm` plus Arabic normalization), filters for
+  governorate, condition and price, sorted by relevance, price or date
+- Listing and store pages, Arabic (RTL, default) and English
+- "I want this book" requests: the seller accepts, declines or completes; the
+  WhatsApp number is revealed only after acceptance
+- One rating per completed request
+
+Stores can exist **unclaimed** (`owner_id` null, `source = 'facebook'`) so the
+admin-built stores and claim-your-store flow can be added without schema changes.
+
+## Project layout
+
+| Path | What it holds |
+| --- | --- |
+| `supabase/migrations/` | Schema, search functions, row-level security, storage bucket |
+| `supabase/tests/` | Plain-Postgres smoke test for search and security rules |
+| `src/app/` | Pages: `/`, `/search`, `/listings/[id]`, `/stores/[slug]`, `/sell`, `/requests`, `/me`, `/login` |
+| `src/app/actions/` | Server actions (requests, ratings, profile, listing status) |
+| `src/lib/supabase/` | Supabase clients for server and browser |
+| `src/lib/i18n.ts` | Arabic and English strings |
+| `src/proxy.ts` | Refreshes the Supabase session cookie on each request |
+
+## Local development
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in the Supabase URL and publishable key
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Database
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npm run db:push              # applies supabase/migrations
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+In the Supabase dashboard, under Authentication > URL Configuration, add the
+site URL and `https://<your-domain>/auth/callback` as a redirect URL. Enable the
+Google provider if you want Google sign-in.
 
-## Learn More
+To make yourself an admin, run in the SQL editor:
 
-To learn more about Next.js, take a look at the following resources:
+```sql
+update public.profiles set role = 'admin' where id = '<your auth user id>';
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Testing the database
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The smoke test runs on any Postgres 15+ with the `pg_trgm` and `unaccent`
+extensions, no Docker needed:
 
-## Deploy on Vercel
+```bash
+createdb bookshelf_test
+psql -d bookshelf_test -f supabase/tests/local-stubs.sql
+psql -d bookshelf_test -f supabase/migrations/20261213000000_init.sql
+psql -d bookshelf_test -f supabase/tests/smoke.sql
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Every line marked `NOTICE: ok blocked` is a security rule doing its job; a
+`BAD` notice is a failure.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploying to Cloudflare
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+`NEXT_PUBLIC_SITE_URL` as build-time environment variables (and in `.dev.vars`
+for `npm run preview`).
