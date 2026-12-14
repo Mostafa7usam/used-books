@@ -35,7 +35,7 @@ as $$
       -- strip Arabic diacritics (tashkeel), superscript alef and tatweel
       regexp_replace(
         lower(public.immutable_unaccent(coalesce(input, ''))),
-        '[ً-ٰٟـ]', '', 'g'
+        '[\u064B-\u065F\u0670\u0640]', '', 'g'
       ),
       -- fold alef forms, ta marbuta, alef maqsura, hamza seats; Arabic-Indic
       -- and Persian digits to ASCII
@@ -622,5 +622,7 @@ create policy "users delete own photos" on storage.objects for delete to authent
 -- Grants for RPCs
 -- ---------------------------------------------------------------------------
 
-revoke execute on function public.my_store() from anon;
-revoke execute on function public.request_contact(uuid) from anon;
+revoke execute on function public.my_store() from public, anon;
+revoke execute on function public.request_contact(uuid) from public, anon;
+grant execute on function public.my_store() to authenticated;
+grant execute on function public.request_contact(uuid) to authenticated;

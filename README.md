@@ -68,7 +68,7 @@ extensions, no Docker needed:
 ```bash
 createdb bookshelf_test
 psql -d bookshelf_test -f supabase/tests/local-stubs.sql
-psql -d bookshelf_test -f supabase/migrations/20261213000000_init.sql
+psql -d bookshelf_test -f supabase/migrations/20261214083831_init.sql
 psql -d bookshelf_test -f supabase/tests/smoke.sql
 ```
 
