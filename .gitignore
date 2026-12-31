@@ -45,6 +45,7 @@ next-env.d.ts
 .wrangler
 .dev.vars*
 !.env.example
+!.env.production
 
 # supabase
 supabase/.temp
