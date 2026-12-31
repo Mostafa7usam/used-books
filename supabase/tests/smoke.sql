@@ -56,7 +56,7 @@ do $$ begin insert into ratings (store_id, request_id, rater_id, stars) select l
 reset role; set role anon; select set_config('request.jwt.claim.sub','',false);
 select count(*) anon_listings from listings; select count(*) anon_profiles from profiles;
 
--- Facebook stores: no price needed, one store per seller, contact stays private
+-- Facebook stores: no price needed, one store per seller, only the Messenger link is public
 reset role;
 create temp table fb as
  select * from add_facebook_listing('Test Seller','100000000000001','https://www.facebook.com/groups/1/user/100000000000001/','Minerals','Andrew Clark','en');
@@ -68,11 +68,12 @@ do $$ begin
   then raise notice 'ok unpriced listings searchable'; else raise notice 'BAD unpriced listings missing'; end if;
 end $$;
 set role anon;
-do $$ begin perform * from store_contacts; raise notice 'BAD: anon reads contacts'; exception when insufficient_privilege then raise notice 'ok blocked: %', sqlerrm; end $$;
+do $$ begin if exists (select messenger_url from store_contacts where messenger_url = 'https://m.me/100000000000001') then raise notice 'ok anon sees messenger link'; else raise notice 'BAD: anon sees no messenger link'; end if; end $$;
+do $$ begin perform source_url from store_contacts; raise notice 'BAD: anon reads source url'; exception when insufficient_privilege then raise notice 'ok blocked: %', sqlerrm; end $$;
 do $$ begin perform add_facebook_listing('X Y','100000000000002',null,'T','A','en'); raise notice 'BAD: anon adds stores'; exception when insufficient_privilege then raise notice 'ok blocked: %', sqlerrm; end $$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-do $$ begin if exists (select 1 from store_contacts) then raise notice 'BAD: buyer reads contacts'; else raise notice 'ok buyer sees no contacts'; end if; end $$;
+do $$ begin perform facebook_user_id from store_contacts; raise notice 'BAD: buyer reads facebook id column'; exception when insufficient_privilege then raise notice 'ok blocked: %', sqlerrm; end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
-do $$ begin if exists (select 1 from store_contacts where messenger_url = 'https://m.me/100000000000001') then raise notice 'ok admin sees contact'; else raise notice 'BAD: admin sees no contact'; end if; end $$;
+do $$ begin delete from store_contacts; raise notice 'BAD: admin deletes contacts over the API'; exception when insufficient_privilege then raise notice 'ok blocked: %', sqlerrm; end $$;
 reset role;

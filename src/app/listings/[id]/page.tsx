@@ -54,11 +54,10 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
 
   const { supabase, user } = await getUser();
   const isOwner = !!user && listing.stores.owner_id === user.id;
-  const { data: stats } = await supabase
-    .from("store_stats")
-    .select("rating_avg, rating_count")
-    .eq("store_id", listing.stores.id)
-    .maybeSingle();
+  const [{ data: stats }, { data: contact }] = await Promise.all([
+    supabase.from("store_stats").select("rating_avg, rating_count").eq("store_id", listing.stores.id).maybeSingle(),
+    supabase.from("store_contacts").select("messenger_url").eq("store_id", listing.stores.id).maybeSingle(),
+  ]);
   const photos = [...listing.listing_photos].sort((a, b) => a.position - b.position);
 
   return (
@@ -141,7 +140,11 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
         ) : requested ? (
           <p className="rounded-lg bg-green-50 p-3 font-semibold text-green-800">{tr("requestSent")}</p>
         ) : listing.status === "active" ? (
-          user ? (
+          contact ? (
+            <a href={contact.messenger_url} target="_blank" rel="noopener nofollow" className="btn w-full">
+              {tr("openMessenger")}
+            </a>
+          ) : user ? (
             <form action={requestBook.bind(null, listing.id)} className="space-y-2">
               {listing.stores.status === "unclaimed" && (
                 <p className="text-sm text-foreground/70">{tr("unclaimedStore")}</p>
