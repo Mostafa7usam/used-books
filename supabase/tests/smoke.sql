@@ -54,4 +54,25 @@ select * from store_stats;
 do $$ begin insert into ratings (store_id, request_id, rater_id, stars) select l.store_id, r.id, auth.uid(), 1 from book_requests r join listings l on l.id=r.listing_id; raise notice 'BAD double'; exception when others then raise notice 'ok blocked: %', sqlerrm; end $$;
 -- anon
 reset role; set role anon; select set_config('request.jwt.claim.sub','',false);
-select count(*) anon_listings from listings; select count(*) anon_profiles from profiles; select display_name from public_profiles;
+select count(*) anon_listings from listings; select count(*) anon_profiles from profiles;
+
+-- Facebook stores: no price needed, one store per seller, contact stays private
+reset role;
+create temp table fb as
+ select * from add_facebook_listing('Test Seller','100000000000001','https://www.facebook.com/groups/1/user/100000000000001/','Minerals','Andrew Clark','en');
+insert into fb select * from add_facebook_listing('Test Seller','100000000000001',null,'minerals','ANDREW CLARK','en');
+do $$ begin
+  if (select count(distinct store_slug) from fb) = 1 and (select count(distinct book_id) from listings where id in (select listing_id from fb)) = 1
+  then raise notice 'ok reused store and book'; else raise notice 'BAD duplicate store or book'; end if;
+  if (select count(*) from search_listings('minerls') where price_egp is null) = 2
+  then raise notice 'ok unpriced listings searchable'; else raise notice 'BAD unpriced listings missing'; end if;
+end $$;
+set role anon;
+do $$ begin perform * from store_contacts; raise notice 'BAD: anon reads contacts'; exception when insufficient_privilege then raise notice 'ok blocked: %', sqlerrm; end $$;
+do $$ begin perform add_facebook_listing('X Y','100000000000002',null,'T','A','en'); raise notice 'BAD: anon adds stores'; exception when insufficient_privilege then raise notice 'ok blocked: %', sqlerrm; end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$ begin if exists (select 1 from store_contacts) then raise notice 'BAD: buyer reads contacts'; else raise notice 'ok buyer sees no contacts'; end if; end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+do $$ begin if exists (select 1 from store_contacts where messenger_url = 'https://m.me/100000000000001') then raise notice 'ok admin sees contact'; else raise notice 'BAD: admin sees no contact'; end if; end $$;
+reset role;
