@@ -39,7 +39,7 @@ export function ListingGrid({ lang, items }: { lang: Lang; items: ListingCard[] 
                 )}
                 <p className="pt-1 font-bold text-brand">{formatPrice(lang, item.price_egp)}</p>
                 <p className="text-xs text-foreground/60">
-                  {tr(`cond_${item.condition}`)} · {cityName(item.city, lang)}
+                  {[item.condition && tr(`cond_${item.condition}`), cityName(item.city, lang)].filter(Boolean).join(" · ")}
                 </p>
               </div>
             </Link>

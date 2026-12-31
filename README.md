@@ -22,6 +22,15 @@ Supabase for Postgres, auth and photo storage.
 Stores can exist **unclaimed** (`owner_id` null, `source = 'facebook'`) so the
 admin-built stores and claim-your-store flow can be added without schema changes.
 
+## Adding a store from a Facebook post
+
+`public.add_facebook_listing(...)` turns one post into an unclaimed store with a
+listing. It reuses the store when the seller's Facebook id is known, and the
+book when the title and author match. Leave price and condition null when the
+post doesn't give them. Put the cover in `public/covers/` and pass its path as
+`/covers/<name>.jpg`. The Messenger link lives in `store_contacts`, readable
+only by admins and the store's owner. Don't put seller details in this repo.
+
 ## Project layout
 
 | Path | What it holds |
@@ -68,7 +77,7 @@ extensions, no Docker needed:
 ```bash
 createdb bookshelf_test
 psql -d bookshelf_test -f supabase/tests/local-stubs.sql
-psql -d bookshelf_test -f supabase/migrations/20261214083831_init.sql
+for f in supabase/migrations/*.sql; do psql -d bookshelf_test -f "$f"; done
 psql -d bookshelf_test -f supabase/tests/smoke.sql
 ```
 

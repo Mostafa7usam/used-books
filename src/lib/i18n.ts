@@ -32,6 +32,7 @@ const dict = {
   condition: { ar: "الحالة", en: "Condition" },
   city: { ar: "المحافظة", en: "Governorate" },
   price: { ar: "السعر", en: "Price" },
+  askPrice: { ar: "السعر عند البائع", en: "Ask for price" },
   notes: { ar: "ملاحظات", en: "Notes" },
   wantThis: { ar: "أريد هذا الكتاب", en: "I want this book" },
   requestSent: { ar: "تم إرسال طلبك للبائع.", en: "Your request was sent to the seller." },
@@ -47,6 +48,12 @@ const dict = {
     ar: "هذا المتجر لم يطالب به صاحبه بعد. سنبلغه بطلبك.",
     en: "This store has not been claimed by its owner yet. We will pass your request on.",
   },
+  fromFacebook: {
+    ar: "أضفنا هذا المتجر من منشور في مجموعة على فيسبوك، ولم يؤكده صاحبه بعد.",
+    en: "We added this store from a Facebook group post. The seller has not confirmed it yet.",
+  },
+  openMessenger: { ar: "افتح محادثة ماسنجر", en: "Open Messenger chat" },
+  sellerPost: { ar: "حساب البائع في المجموعة", en: "Seller's group profile" },
   title: { ar: "عنوان الكتاب", en: "Book title" },
   author: { ar: "المؤلف", en: "Author" },
   isbnOptional: { ar: "ISBN (اختياري)", en: "ISBN (optional)" },
@@ -102,6 +109,7 @@ export function translator(lang: Lang) {
   return (key: Key) => dict[key][lang];
 }
 
-export function formatPrice(lang: Lang, egp: number) {
+export function formatPrice(lang: Lang, egp: number | null) {
+  if (egp === null) return dict.askPrice[lang];
   return `${new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-EG").format(egp)} ${dict.egp[lang]}`;
 }

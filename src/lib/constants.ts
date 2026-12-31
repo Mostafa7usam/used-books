@@ -42,8 +42,8 @@ export type ListingCard = {
   book_id: string;
   title: string;
   author: string | null;
-  price_egp: number;
-  condition: Condition;
+  price_egp: number | null;
+  condition: Condition | null;
   city: string | null;
   created_at: string;
   store_id: string;

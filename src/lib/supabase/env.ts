@@ -12,5 +12,7 @@ export function supabaseKey() {
 
 export function photoUrl(path: string | null | undefined) {
   if (!path) return null;
+  // Covers for stores built from Facebook posts ship with the app.
+  if (path.startsWith("/covers/")) return path;
   return `${supabaseUrl()}/storage/v1/object/public/listing-photos/${path}`;
 }

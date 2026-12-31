@@ -22,8 +22,8 @@ async function load(id: string) {
     .maybeSingle();
   return data as unknown as {
     id: string;
-    price_egp: number;
-    condition: Condition;
+    price_egp: number | null;
+    condition: Condition | null;
     notes: string | null;
     city: string | null;
     status: string;
@@ -38,7 +38,9 @@ export async function generateMetadata({ params }: PageProps<"/listings/[id]">):
   if (!listing) return {};
   return {
     title: listing.books.title,
-    description: [listing.books.author, `${listing.price_egp} EGP`].filter(Boolean).join(" · "),
+    description: [listing.books.author, listing.price_egp !== null && `${listing.price_egp} EGP`].filter(Boolean).join(" · "),
+    // The page names a seller who has not agreed to it yet: keep it out of search engines.
+    robots: listing.stores.status === "unclaimed" ? { index: false } : undefined,
   };
 }
 
@@ -91,10 +93,18 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
         </div>
         <p className="text-2xl font-bold text-brand">{formatPrice(lang, listing.price_egp)}</p>
         <dl className="grid grid-cols-2 gap-2 text-sm">
-          <dt className="text-foreground/60">{tr("condition")}</dt>
-          <dd>{tr(`cond_${listing.condition}`)}</dd>
-          <dt className="text-foreground/60">{tr("city")}</dt>
-          <dd>{cityName(listing.city, lang)}</dd>
+          {listing.condition && (
+            <>
+              <dt className="text-foreground/60">{tr("condition")}</dt>
+              <dd>{tr(`cond_${listing.condition}`)}</dd>
+            </>
+          )}
+          {listing.city && (
+            <>
+              <dt className="text-foreground/60">{tr("city")}</dt>
+              <dd>{cityName(listing.city, lang)}</dd>
+            </>
+          )}
           {listing.books.isbn && (
             <>
               <dt className="text-foreground/60">ISBN</dt>
