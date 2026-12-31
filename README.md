@@ -28,8 +28,8 @@ admin-built stores and claim-your-store flow can be added without schema changes
 listing. It reuses the store when the seller's Facebook id is known, and the
 book when the title and author match. Leave price and condition null when the
 post doesn't give them. Put the cover in `public/covers/` and pass its path as
-`/covers/<name>.jpg`. The Messenger link lives in `store_contacts`, readable
-only by admins and the store's owner. Don't put seller details in this repo.
+`/covers/<name>.jpg`. The Messenger link lives in `store_contacts` and is
+public, so buyers can message the seller without signing in. Don't put seller details in this repo.
 
 ## Project layout
 

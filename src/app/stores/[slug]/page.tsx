@@ -41,8 +41,7 @@ export default async function StorePage({ params }: PageProps<"/stores/[slug]">)
       .eq("store_id", store.id)
       .order("created_at", { ascending: false })
       .limit(20),
-    // Row-level security returns this only to admins and the store's owner.
-    supabase.from("store_contacts").select("messenger_url, source_url").eq("store_id", store.id).maybeSingle(),
+    supabase.from("store_contacts").select("messenger_url").eq("store_id", store.id).maybeSingle(),
   ]);
 
   type Row = {
@@ -83,10 +82,9 @@ export default async function StorePage({ params }: PageProps<"/stores/[slug]">)
         </p>
         {store.status === "unclaimed" && <p className="mt-2 text-sm">{tr(store.source === "facebook" ? "fromFacebook" : "unclaimedStore")}</p>}
         {contact && (
-          <p className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-brand">
-            <a href={contact.messenger_url}>{tr("openMessenger")}</a>
-            {contact.source_url && <a href={contact.source_url}>{tr("sellerPost")}</a>}
-          </p>
+          <a href={contact.messenger_url} target="_blank" rel="noopener nofollow" className="btn mt-3">
+            {tr("openMessenger")}
+          </a>
         )}
       </header>
       <ListingGrid lang={lang} items={items} />
